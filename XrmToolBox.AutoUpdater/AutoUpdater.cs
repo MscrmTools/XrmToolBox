@@ -59,6 +59,7 @@ namespace XrmToolBox.AutoUpdater
                     foreach (var process in processes)
                     {
                         process.Kill();
+                        process.WaitForExit(10000);
                     }
                 }
                 else
@@ -137,23 +138,14 @@ namespace XrmToolBox.AutoUpdater
             var bw = new BackgroundWorker { WorkerReportsProgress = true };
             bw.DoWork += (b, evt) =>
             {
-                var currentAssemby = new FileInfo(Assembly.GetExecutingAssembly().FullName);
+                var currentAssemby = new FileInfo(Assembly.GetExecutingAssembly().Location);
 
                 // Décompresser le répertoire
                 ((BackgroundWorker)b).ReportProgress(0, "Extracting XrmToolBox package...");
                 ZipFile.ExtractToDirectory(packageFilePath, extractedPackage);
 
-                // Déplacer les anciens fichiers (backup)
-                ((BackgroundWorker)b).ReportProgress(0, "Backing up existing XrmToolBox version...");
-                if (!Directory.Exists(backupFolder))
-                {
-                    Directory.CreateDirectory(backupFolder);
-                }
-                CopyDirectoryContent(currentAssemby.DirectoryName, backupFolder, (BackgroundWorker)b, "Backing up");
-
-                // Déplacer les nouveaux fichiers
-                ((BackgroundWorker)b).ReportProgress(0, "Copying new files...");
-                CopyDirectoryContent(extractedPackage, currentAssemby.DirectoryName, (BackgroundWorker)b, "Copying");
+                ((BackgroundWorker)b).ReportProgress(0, "Updating existing XrmToolBox version...");
+                UpdateFileCopier.ApplyUpdateWithRollback(extractedPackage, currentAssemby.DirectoryName, backupFolder, msg => ((BackgroundWorker)b).ReportProgress(0, msg), currentAssemby.FullName);
             };
             bw.ProgressChanged += (b, evt) =>
             {
@@ -164,11 +156,15 @@ namespace XrmToolBox.AutoUpdater
                 if (evt.Error != null)
                 {
                     MessageBox.Show(this, "An error occured: " + evt.Error.ToString());
+                    lblProgress.Text = "Update failed; previous version restored.";
+                }
+                else
+                {
+                    lblProgress.Text = "Operation completed";
                 }
 
                 pbDownloadFile.Value = 100;
                 pbDownloadFile.Style = ProgressBarStyle.Continuous;
-                lblProgress.Text = "Operation completed";
 
                 lblEndInstructions.Text = string.Format(lblEndInstructions.Tag.ToString(), backupFolder);
                 Size = new Size(Size.Width, 180);
@@ -180,35 +176,6 @@ namespace XrmToolBox.AutoUpdater
         {
             pbDownloadFile.Value = e.ProgressPercentage;
             lblProgress.Text = $"Downloading new version of XrmToolBox... ({e.BytesReceived}/{e.TotalBytesToReceive})";
-        }
-
-        private void CopyDirectoryContent(string directoryPath, string destinationDirectoryPath, BackgroundWorker worker, string action)
-        {
-            var directory = new DirectoryInfo(directoryPath);
-            foreach (var fi in directory.GetFiles())
-            {
-                if (fi.FullName.ToLower().EndsWith(".command.xml") && File.Exists(Path.Combine(destinationDirectoryPath, fi.Name)))
-                {
-                    // If the file already exists, we skip it
-                    continue;
-                }
-
-                worker.ReportProgress(0, action + " " + fi.Name);
-
-                fi.CopyTo(Path.Combine(destinationDirectoryPath, fi.Name), true);
-            }
-
-            foreach (var di in directory.GetDirectories())
-            {
-                var newPath = Path.Combine(destinationDirectoryPath, di.Name);
-
-                if (!Directory.Exists(newPath))
-                {
-                    Directory.CreateDirectory(newPath);
-                }
-
-                CopyDirectoryContent(di.FullName, newPath, worker, action);
-            }
         }
     }
 }
