@@ -397,7 +397,7 @@ namespace XrmToolBox.ToolLibrary
                         @"This application needs to restart to install updated tools (or new tools that share some files with already installed tools). Click Yes to restart this application now",
                         @"Information", MessageBoxButtons.YesNo, MessageBoxIcon.Information))
                 {
-                    Application.Restart();
+                    RestartScheduler.ScheduleRestart(form);
                 }
             }
         }
@@ -597,7 +597,7 @@ namespace XrmToolBox.ToolLibrary
                         {
                             storeForm.AskForPluginsClosing();
 
-                            Application.Restart();
+                            RestartScheduler.ScheduleRestart(form);
                         }
                     }));
                 }
@@ -608,7 +608,7 @@ namespace XrmToolBox.ToolLibrary
             return true;
         }
 
-        public void PerformUninstallation(PluginDeletions deletions)
+        public void PerformUninstallation(PluginDeletions deletions, Form form = null)
         {
             string filePath = Path.Combine(Paths.XrmToolBoxPath, "Deletion.xml");
 
@@ -618,7 +618,7 @@ namespace XrmToolBox.ToolLibrary
                 "This application needs to restart to remove tools. Click Yes to restart this application now",
                 "Information", MessageBoxButtons.YesNo, MessageBoxIcon.Information))
             {
-                Application.Restart();
+                RestartScheduler.ScheduleRestart(form ?? Application.OpenForms.Cast<Form>().FirstOrDefault());
             }
         }
 
