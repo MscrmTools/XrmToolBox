@@ -654,21 +654,23 @@ namespace XrmToolBox.ToolLibrary
             // Get list of files to delete
             foreach (var plugin in pluginsTodelete)
             {
+                var pluginFiles = plugin.Files.Select(PluginDeletionHelper.NormalizePluginRelativePath).ToList();
                 var conflicts = XrmToolBoxPlugins.Plugins.Where(p =>
                     p.Id != plugin.Id
                     && p.NugetId.ToLower() != plugin.NugetId.ToLower()
                     && (p.Action == PackageInstallAction.None || p.Action == PackageInstallAction.Update)
-                    && plugin.Files.Any(ff => p.Files.Contains(ff))).ToList();
+                    && pluginFiles.Any(ff => p.Files.Select(PluginDeletionHelper.NormalizePluginRelativePath)
+                        .Contains(ff, StringComparer.OrdinalIgnoreCase))).ToList();
 
                 if (conflicts.Any())
                 {
-                    var conflictedFiles = conflicts.SelectMany(c => c.Files).Select(f => f);
+                    var conflictedFiles = conflicts.SelectMany(c => c.Files);
 
                     pds.Plugins.Add(new PluginDeletion
                     {
                         Name = plugin.Name,
                         Conflict = true,
-                        Files = plugin.Files.Where(f => !conflictedFiles.Contains(f)).Select(f => Path.GetFileName(f)).ToList()
+                        Files = PluginDeletionHelper.BuildDeletionFiles(plugin.Files, conflictedFiles)
                     });
                 }
                 else
@@ -676,7 +678,7 @@ namespace XrmToolBox.ToolLibrary
                     pds.Plugins.Add(new PluginDeletion
                     {
                         Name = plugin.Name,
-                        Files = plugin.Files.Select(f => Path.GetFileName(f)).ToList()
+                        Files = PluginDeletionHelper.BuildDeletionFiles(plugin.Files, null)
                     });
                 }
             }
