@@ -204,6 +204,7 @@
     <Compile Include="AppCode\PluginDeletions.cs" />
     <Compile Include="AppCode\PluginDeletionHelper.cs" />
     <Compile Include="AppCode\PluginUpdates.cs" />
+    <Compile Include="AppCode\RestartScheduler.cs" />
     <Compile Include="Forms\LicenseAcceptanceForm.cs">
       <SubType>Form</SubType>
     </Compile>

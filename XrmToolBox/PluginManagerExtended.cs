@@ -24,7 +24,6 @@ namespace XrmToolBox
         private static PluginManagerExtended instance;
         private CompositionContainer container;
         private DirectoryCatalog directoryCatalog;
-        
         private PluginManagerExtended()
         {
             AppDomain.CurrentDomain.AssemblyResolve += LookupAssembly;
@@ -103,26 +102,7 @@ namespace XrmToolBox
             }
             catch (ReflectionTypeLoadException ex)
             {
-                ValidationErrors = new Dictionary<string, string>();
-
-                foreach (var exception in ex.LoaderExceptions)
-                {
-                    var assemblies = ex.Types.Select(t => t?.Assembly.FullName ?? "").Distinct();
-                    foreach (var assembly in assemblies.Select(a => string.IsNullOrWhiteSpace(a) ? "unknown" : a))
-                    {
-                        if (ValidationErrors.ContainsKey(assembly) && ValidationErrors[assembly] == exception.Message)
-                        {   // Don't repeat exact same assembly/error
-                            continue;
-                        }
-                        var i = 0;
-                        var assemblykey = assembly;
-                        while (ValidationErrors.ContainsKey(assemblykey))
-                        {   // Don't try to add same assembly name, dictionary will explode
-                            assemblykey = $"{assembly} ({++i})";
-                        }
-                        ValidationErrors.Add(assemblykey, exception.Message);
-                    }
-                }
+                ValidationErrors = PluginLoadErrorFormatter.CollectErrors(ex, directoryCatalog?.LoadedFiles);
 
                 using (var ipForm = new InvalidPluginsForm(ValidationErrors))
                 {
@@ -141,20 +121,12 @@ namespace XrmToolBox
             }
             catch (ReflectionTypeLoadException e)
             {
-                ValidationErrors = new Dictionary<string, string>();
+                ValidationErrors = PluginLoadErrorFormatter.CollectErrors(e, directoryCatalog?.LoadedFiles);
 
-                foreach (var exception in e.LoaderExceptions)
+                using (var ipForm = new InvalidPluginsForm(ValidationErrors) { TopMost = true })
                 {
-                    var assemblies = e.Types.Select(t => t?.Assembly.FullName ?? "").Distinct();
-                    foreach (var assembly in assemblies)
-                    {
-                        if (!ValidationErrors.ContainsKey(assembly))
-                            ValidationErrors.Add(assembly, exception.Message);
-                    }
+                    ipForm.ShowDialog();
                 }
-
-                var ipForm = new InvalidPluginsForm(ValidationErrors) { TopMost = true };
-                ipForm.ShowDialog();
             }
         }
 

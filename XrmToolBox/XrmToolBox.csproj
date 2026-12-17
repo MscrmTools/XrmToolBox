@@ -294,6 +294,7 @@
     <Compile Include="AppCode\MostRecentlyUsedItems.cs" />
     <Compile Include="AppCode\PluginControlStatus.cs" />
     <Compile Include="AppCode\PluginFileRemover.cs" />
+    <Compile Include="AppCode\PluginLoadErrorFormatter.cs" />
     <Compile Include="AppCode\PluginUpdates.cs" />
     <Compile Include="AppCode\PluginUpdateSkip.cs" />
     <Compile Include="AppCode\PropertySorter.cs" />
@@ -522,6 +523,7 @@
     <Compile Include="New\NewForm.Designer.cs">
       <DependentUpon>NewForm.cs</DependentUpon>
     </Compile>
+    <Compile Include="New\TabCloseCoordinator.cs" />
     <Compile Include="New\NewVersionForm.cs">
       <SubType>Form</SubType>
     </Compile>
