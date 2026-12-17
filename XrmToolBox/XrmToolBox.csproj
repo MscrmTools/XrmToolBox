@@ -521,6 +521,7 @@
     <Compile Include="New\NewForm.Designer.cs">
       <DependentUpon>NewForm.cs</DependentUpon>
     </Compile>
+    <Compile Include="New\TabCloseCoordinator.cs" />
     <Compile Include="New\NewVersionForm.cs">
       <SubType>Form</SubType>
     </Compile>

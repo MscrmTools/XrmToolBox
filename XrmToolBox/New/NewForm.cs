@@ -374,6 +374,7 @@ Would you like to reinstall last stable release of connection controls?";
             var pci = new PluginCloseInfo(ToolBoxCloseReason.CloseAll);
             RequestCloseTabs(dpMain.Contents.OfType<PluginForm>(), pci);
             e.Cancel = pci.Cancel;
+            if (e.Cancel) return;
 
             AnnouncementSettings.Instance.LastShownDate = DateTime.Now;
             AnnouncementSettings.Instance.Save();
@@ -2073,33 +2074,30 @@ Would you like to reinstall last stable release of connection controls?";
 
         private void RequestCloseTab(PluginForm content, PluginCloseInfo info, bool forceSilent = false)
         {
-            if (content.CloseWithReason(info.ToolBoxReason, forceSilent))
-            {
-                pluginConnections.Remove(content);
-            }
+            bool cancelled;
+            TabCloseCoordinator.CloseTab(
+                content,
+                (tab, silent) => tab.CloseWithReason(info.ToolBoxReason, silent),
+                tab => pluginConnections.Remove(tab),
+                forceSilent,
+                out cancelled);
+            info.Cancel = cancelled;
         }
 
         private void RequestCloseTabs(IEnumerable<PluginForm> pages, PluginCloseInfo info)
         {
             var pagesList = pages.ToList();
-            if ((info.FormReason != CloseReason.None ||
+            info.Cancel = TabCloseCoordinator.CloseTabs(
+                pagesList,
+                (info.FormReason != CloseReason.None ||
                  info.ToolBoxReason == ToolBoxCloseReason.CloseAll ||
                  info.ToolBoxReason == ToolBoxCloseReason.CloseAllExceptActive)
                 && pagesList.Count > 0
-                && !Options.Instance.CloseEachPluginSilently)
-            {
-                info.Cancel = MessageBox.Show(@"Are you sure you want to close " + pagesList.Count + @" tab(s)?", @"Question", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes;
-                if (info.Cancel)
-                {
-                    return;
-                }
-            }
-
-            foreach (var page in pagesList)
-            {
-                RequestCloseTab(page, info, true);
-                if (info.Cancel) return;
-            }
+                && !Options.Instance.CloseEachPluginSilently,
+                tabCount => MessageBox.Show(@"Are you sure you want to close " + tabCount + @" tab(s)?", @"Question", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes,
+                Options.Instance.CloseEachPluginSilently,
+                (tab, silent) => tab.CloseWithReason(info.ToolBoxReason, silent),
+                tab => pluginConnections.Remove(tab));
         }
 
         private void tsbManageWindows_DropDownItemClicked(object sender, ToolStripItemClickedEventArgs e)
