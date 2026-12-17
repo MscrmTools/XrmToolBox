@@ -1051,6 +1051,11 @@ Would you like to reinstall last stable release of connection controls?";
                             if (dialog.ShowDialog(this) == DialogResult.Yes)
                             {
                                 store.InstallOneToolUpdate(updatedPlugin, dialog.OnNextRestart, this);
+
+                                if (!dialog.OnNextRestart && XrmToolBox.ToolLibrary.AppCode.RestartScheduler.IsRestartScheduled)
+                                {
+                                    return;
+                                }
                             }
                             else
                             {
