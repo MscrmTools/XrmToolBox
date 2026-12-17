@@ -293,6 +293,7 @@
     <Compile Include="AppCode\Favorites.cs" />
     <Compile Include="AppCode\MostRecentlyUsedItems.cs" />
     <Compile Include="AppCode\PluginControlStatus.cs" />
+    <Compile Include="AppCode\PluginFileRemover.cs" />
     <Compile Include="AppCode\PluginLoadErrorFormatter.cs" />
     <Compile Include="AppCode\PluginUpdates.cs" />
     <Compile Include="AppCode\PluginUpdateSkip.cs" />

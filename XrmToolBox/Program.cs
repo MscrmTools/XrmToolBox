@@ -373,23 +373,7 @@ Please start XrmToolBox again to fix this problem",
 
                     foreach (var pd in pds.Plugins)
                     {
-                        foreach (var filePath in pd.Files)
-                        {
-                            var pathToDelete = Path.Combine(Paths.XrmToolBoxPath, filePath);
-
-                            if (File.Exists(pathToDelete))
-                            {
-                                File.Delete(pathToDelete);
-                            }
-                            else
-                            {
-                                pathToDelete = Path.Combine(Paths.PluginsPath, filePath);
-                                if (File.Exists(pathToDelete))
-                                {
-                                    File.Delete(pathToDelete);
-                                }
-                            }
-                        }
+                        PluginFileRemover.DeletePluginFiles(Paths.XrmToolBoxPath, Paths.PluginsPath, pd.Files);
                     }
                 }
 
