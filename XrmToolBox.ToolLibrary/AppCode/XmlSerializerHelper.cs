@@ -57,12 +57,7 @@ namespace XrmToolBox.ToolLibrary.AppCode
         {
             try
             {
-                XmlSerializer s = new XmlSerializer(o.GetType());
-
-                using (StreamWriter writer = new StreamWriter(path, false))
-                {
-                    s.Serialize(writer, o);
-                }
+                XrmToolBox.Extensibility.SafeXmlSettingsStore.WriteAtomically(o, path);
             }
             catch (Exception error)
             {

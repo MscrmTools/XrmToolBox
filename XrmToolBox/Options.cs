@@ -151,7 +151,8 @@ namespace XrmToolBox
                 {
                     if (!Load(out innerOptions, out var message))
                     {
-                        throw new Exception(message);
+                        // Corrupt settings were backed up; continue with defaults
+                        System.Diagnostics.Trace.TraceWarning("XrmToolBox settings could not be loaded, using defaults: " + message);
                     }
                 }
 
@@ -709,27 +710,25 @@ namespace XrmToolBox
 
             var settingsFile = Path.Combine(Paths.SettingsPath, "XrmToolBox.Settings.xml");
 
-            if (File.Exists(settingsFile))
+            if (!File.Exists(settingsFile))
             {
-                try
-                {
-                    var document = new XmlDocument();
-                    document.Load(settingsFile);
-
-                    options = (Options)XmlSerializerHelper.Deserialize(document.OuterXml, typeof(Options));
-
-                    return true;
-                }
-                catch (Exception error)
-                {
-                    errorMessage = error.Message;
-                    options = new Options();
-                    return false;
-                }
+                options = new Options();
+                return true;
             }
 
+            if (SafeXmlSettingsStore.TryLoadOrBackupCorrupt(settingsFile,
+                    xml => (Options)XmlSerializerHelper.Deserialize(xml, typeof(Options)),
+                    out var loaded, out var backupPath, out var loadError))
+            {
+                options = loaded;
+                return true;
+            }
+
+            errorMessage = (loadError?.Message ?? "Settings file could not be loaded")
+                           + (string.IsNullOrEmpty(backupPath) ? string.Empty : " (corrupt file backed up to " + backupPath + ")");
+            System.Diagnostics.Trace.TraceWarning("XrmToolBox.Settings.xml is corrupt, defaults used: " + errorMessage);
             options = new Options();
-            return true;
+            return false;
         }
 
         public object Clone()
@@ -741,9 +740,9 @@ namespace XrmToolBox
                 DisplayMostUsedFirst = DisplayMostUsedFirst,
                 ShowConnectionFileNameInMru = ShowConnectionFileNameInMru,
                 DisplayRecentlyUpdatedFirst = DisplayRecentlyUpdatedFirst,
-                MostUsedList = MostUsedList,
+                MostUsedList = MostUsedList?.ConvertAll(m => m == null ? null : new PluginUseCount { Name = m.Name, Count = m.Count }),
                 LastAdvertisementDisplay = LastAdvertisementDisplay,
-                HiddenPlugins = HiddenPlugins,
+                HiddenPlugins = HiddenPlugins == null ? null : new List<string>(HiddenPlugins),
                 LastUpdateCheck = LastUpdateCheck,
                 AllowLogUsage = AllowLogUsage,
                 CloseEachPluginSilently = CloseEachPluginSilently,
@@ -763,7 +762,7 @@ namespace XrmToolBox
                 DoNotRememberPluginsWithoutConnection = DoNotRememberPluginsWithoutConnection,
                 DoNotShowStartPage = DoNotShowStartPage,
                 Theme = Theme,
-                PluginsUpdateSkip = PluginsUpdateSkip,
+                PluginsUpdateSkip = PluginsUpdateSkip == null ? null : PluginsUpdateSkip.ConvertAll(p => p == null ? null : new PluginUpdateSkip { Date = p.Date, Name = p.Name, Version = p.Version }),
                 OptinForApplicationInsights = OptinForApplicationInsights,
                 ConnectionControlsVersion = ConnectionControlsVersion,
                 ConnectionControlsAllowPreReleaseUpdates = ConnectionControlsAllowPreReleaseUpdates,
@@ -777,8 +776,7 @@ namespace XrmToolBox
                 PluginsListDocking = PluginsListDocking,
                 PluginsListIsHidden = PluginsListIsHidden,
                 ReuseConnections = ReuseConnections,
-                Size = Size,
-                ThemeValue = ThemeValue,
+                Size = Size == null ? null : new FormSize { Width = Size.Width, Height = Size.Height, IsMaximized = Size.IsMaximized },
                 BringToTop = BringToTop,
                 MostRatedMinNumberOfVotes = MostRatedMinNumberOfVotes,
                 MostRatedMinRatingAverage = MostRatedMinRatingAverage,
@@ -797,6 +795,23 @@ namespace XrmToolBox
                 DoNotUseToolColors = DoNotUseToolColors,
                 LogLevel = LogLevel,
                 LogRetentionInDays = LogRetentionInDays,
+                ByPassProxyOnLocal = ByPassProxyOnLocal,
+                DisplayToolsListFirst = DisplayToolsListFirst,
+                NugetSourceUrl = NugetSourceUrl,
+                Password = Password,
+                ProxyAddress = ProxyAddress,
+                UseCustomProxy = UseCustomProxy,
+                UseDefaultCredentials = UseDefaultCredentials,
+                UseInternetExplorerProxy = UseInternetExplorerProxy,
+                UserName = UserName,
+                DisplaySizeFactor = DisplaySizeFactor,
+                UseFilterForAdditionalConnection = UseFilterForAdditionalConnection,
+                OrderForSettingsTab = OrderForSettingsTab == null ? null : new List<string>(OrderForSettingsTab),
+                NumberOfRecentConnectionsToDisplay = NumberOfRecentConnectionsToDisplay,
+                ShowMostRecentConnections = ShowMostRecentConnections,
+                ShowSearchBarInCompactSelector = ShowSearchBarInCompactSelector,
+                UseDetailsViewForConnectionManager = UseDetailsViewForConnectionManager,
+                UseDetailsViewForConnectionSelector = UseDetailsViewForConnectionSelector,
             };
         }
 
@@ -820,7 +835,7 @@ namespace XrmToolBox
 
             var settingsFile = Path.Combine(Paths.SettingsPath, "XrmToolBox.Settings.xml");
 
-            XmlSerializerHelper.SerializeToFile(this, settingsFile);
+            SafeXmlSettingsStore.WriteAtomically(this, settingsFile);
         }
 
         #endregion Methods

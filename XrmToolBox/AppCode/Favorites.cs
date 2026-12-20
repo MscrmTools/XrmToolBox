@@ -35,7 +35,8 @@ namespace XrmToolBox.AppCode
                 {
                     if (!Load(out instance, out var message))
                     {
-                        throw new Exception(message);
+                        // Corrupt file was backed up; continue with an empty instance
+                        System.Diagnostics.Trace.TraceWarning("XrmToolBox.Favorites.xml could not be loaded, using empty list: " + message);
                     }
                 }
 
@@ -62,7 +63,7 @@ namespace XrmToolBox.AppCode
 
             var settingsFile = Path.Combine(Paths.SettingsPath, "XrmToolBox.Favorites.xml");
 
-            XmlSerializerHelper.SerializeToFile(Items, settingsFile);
+            SafeXmlSettingsStore.WriteAtomically(Items, settingsFile);
         }
 
         private static bool Load(out Favorites favorites, out string errorMessage)
@@ -78,23 +79,18 @@ namespace XrmToolBox.AppCode
 
             if (File.Exists(settingsFile))
             {
-                try
+                if (SafeXmlSettingsStore.TryLoadOrBackupCorrupt(settingsFile,
+                        xml => (Favorites)XmlSerializerHelper.Deserialize(xml, typeof(Favorites)),
+                        out var loaded, out var backupPath, out var loadError))
                 {
-                    var document = new XmlDocument();
-                    document.Load(settingsFile);
-
-                    var memoryStream = new MemoryStream(Encoding.UTF8.GetBytes(document.OuterXml));
-
-                    favorites = (Favorites)XmlSerializerHelper.Deserialize(memoryStream, typeof(Favorites));
-
+                    favorites = loaded;
                     return true;
                 }
-                catch (Exception error)
-                {
-                    errorMessage = error.Message;
-                    favorites = new Favorites();
-                    return false;
-                }
+
+                errorMessage = (loadError?.Message ?? "File could not be loaded")
+                               + (string.IsNullOrEmpty(backupPath) ? string.Empty : " (corrupt file backed up to " + backupPath + ")");
+                favorites = new Favorites();
+                return false;
             }
 
             favorites = new Favorites();

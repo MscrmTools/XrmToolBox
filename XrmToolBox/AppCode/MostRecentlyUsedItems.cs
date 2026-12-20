@@ -36,7 +36,8 @@ namespace XrmToolBox.AppCode
                 {
                     if (!Load(out instance, out var message))
                     {
-                        throw new Exception(message);
+                        // Corrupt file was backed up; continue with an empty instance
+                        System.Diagnostics.Trace.TraceWarning("XrmToolBox.Mru.xml could not be loaded, using empty list: " + message);
                     }
                 }
 
@@ -74,7 +75,7 @@ namespace XrmToolBox.AppCode
 
             var settingsFile = Path.Combine(Paths.SettingsPath, "XrmToolBox.Mru.xml");
 
-            XmlSerializerHelper.SerializeToFile(Items, settingsFile);
+            SafeXmlSettingsStore.WriteAtomically(Items, settingsFile);
         }
 
         private static bool Load(out MostRecentlyUsedItems mrus, out string errorMessage)
@@ -90,23 +91,18 @@ namespace XrmToolBox.AppCode
 
             if (File.Exists(settingsFile))
             {
-                try
+                if (SafeXmlSettingsStore.TryLoadOrBackupCorrupt(settingsFile,
+                        xml => (MostRecentlyUsedItems)XmlSerializerHelper.Deserialize(xml, typeof(MostRecentlyUsedItems)),
+                        out var loaded, out var backupPath, out var loadError))
                 {
-                    var document = new XmlDocument();
-                    document.Load(settingsFile);
-
-                    var memoryStream = new MemoryStream(Encoding.UTF8.GetBytes(document.OuterXml));
-
-                    mrus = (MostRecentlyUsedItems)XmlSerializerHelper.Deserialize(memoryStream, typeof(MostRecentlyUsedItems));
-
+                    mrus = loaded;
                     return true;
                 }
-                catch (Exception error)
-                {
-                    errorMessage = error.Message;
-                    mrus = new MostRecentlyUsedItems();
-                    return false;
-                }
+
+                errorMessage = (loadError?.Message ?? "File could not be loaded")
+                               + (string.IsNullOrEmpty(backupPath) ? string.Empty : " (corrupt file backed up to " + backupPath + ")");
+                mrus = new MostRecentlyUsedItems();
+                return false;
             }
 
             mrus = new MostRecentlyUsedItems();
