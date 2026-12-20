@@ -49,7 +49,7 @@ namespace XrmToolBox.ToolLibrary
         public ToolLibrary(IToolLibrarySettings settings, Dictionary<string, string> repositories)
         {
             this.settings = settings;
-            HttpClient = new HttpClient();
+            HttpClient = ProxyHttpClientFactory.CreateClient();
             Repositories = repositories;
             if (Repositories.Count == 0)
             {

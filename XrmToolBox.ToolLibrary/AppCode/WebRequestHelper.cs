@@ -13,6 +13,7 @@ namespace XrmToolBox.ToolLibrary.AppCode
             string responseText;
             using (WebClient client = new WebClient())
             {
+                client.Proxy = WebRequest.DefaultWebProxy;
                 try
                 {
                     if (requestHeaders?.Count > 0)

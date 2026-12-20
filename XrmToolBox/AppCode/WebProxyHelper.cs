@@ -1,47 +1,64 @@
 ﻿using System;
 using System.Net;
+using XrmToolBox.Extensibility;
 
 namespace XrmToolBox.AppCode
 {
     internal class WebProxyHelper
     {
+#if !XTB_PROXY_TESTS
         public static void ApplyProxy()
+        {
+            var o = Options.Instance;
+            ApplyProxy(o.UseCustomProxy, o.ProxyAddress, o.ByPassProxyOnLocal, o.UseDefaultCredentials,
+                o.UseInternetExplorerProxy, o.UserName, o.Password);
+        }
+#endif
+
+        public static void ApplyProxy(bool useCustomProxy, string proxyAddress, bool bypassOnLocal,
+            bool useDefaultCredentials, bool useInternetExplorerProxy, string userName, string password)
         {
             try
             {
                 WebRequest.DefaultWebProxy = null;
 
-                if (Options.Instance.UseCustomProxy)
+                if (useCustomProxy)
                 {
-                    WebRequest.DefaultWebProxy = new WebProxy
+                    var address = ProxyHttpClientFactory.NormalizeProxyUri(proxyAddress);
+                    if (address == null)
                     {
-                        Address = new Uri(Options.Instance.ProxyAddress, UriKind.Absolute),
-                        BypassProxyOnLocal = Options.Instance.ByPassProxyOnLocal,
-                        UseDefaultCredentials = Options.Instance.UseDefaultCredentials,
+                        return;
+                    }
+
+                    var proxy = new WebProxy
+                    {
+                        Address = address,
+                        BypassProxyOnLocal = bypassOnLocal,
+                        UseDefaultCredentials = useDefaultCredentials,
                     };
 
-                    if (!((WebProxy)WebRequest.DefaultWebProxy).UseDefaultCredentials)
+                    if (useDefaultCredentials)
                     {
-                        var userNamePart = Options.Instance.UserName.Split('\\');
-
-                        WebRequest.DefaultWebProxy.Credentials = new NetworkCredential
-                        {
-                            Domain = userNamePart.Length == 2 ? userNamePart[0] : null,
-                            UserName = userNamePart.Length == 2 ? userNamePart[1] : userNamePart[0],
-                            Password = Options.Instance.Password
-                        };
+                        proxy.Credentials = CredentialCache.DefaultNetworkCredentials;
                     }
+                    else
+                    {
+                        var credential = ProxyHttpClientFactory.ParseProxyCredentials(userName, password);
+                        if (credential != null)
+                        {
+                            proxy.Credentials = credential;
+                        }
+                    }
+
+                    WebRequest.DefaultWebProxy = proxy;
                 }
-                else if (Options.Instance.UseInternetExplorerProxy)
+                else if (useInternetExplorerProxy)
                 {
-                    WebRequest.DefaultWebProxy = WebRequest.GetSystemWebProxy();
+                    var proxy = WebRequest.GetSystemWebProxy();
                     //Use default credentials if no proxy credentials
-                    if (WebRequest.DefaultWebProxy.Credentials == null)
-                        WebRequest.DefaultWebProxy.Credentials = CredentialCache.DefaultCredentials;
-                }
-                else
-                {
-                    WebRequest.DefaultWebProxy = null;
+                    if (proxy.Credentials == null)
+                        proxy.Credentials = CredentialCache.DefaultNetworkCredentials;
+                    WebRequest.DefaultWebProxy = proxy;
                 }
             }
             catch

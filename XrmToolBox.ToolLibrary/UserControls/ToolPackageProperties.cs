@@ -95,7 +95,7 @@ namespace XrmToolBox.ToolLibrary.UserControls
             var bw = new BackgroundWorker();
             bw.DoWork += (s, evt) =>
             {
-                var httpClient = new HttpClient();
+                var httpClient = XrmToolBox.Extensibility.ProxyHttpClientFactory.CreateClient();
                 var data = httpClient.GetAsync($"{library.ToolLibrarySettings.NugetSourceUrl}/query?q={plugin.NugetId}").GetAwaiter().GetResult().Content.ReadAsStringAsync().GetAwaiter().GetResult();
                 var jo = JObject.Parse(data);
 
