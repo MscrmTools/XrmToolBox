@@ -5,7 +5,6 @@ using System.Threading;
 using System.Windows.Forms;
 using XrmToolBox.AppCode;
 using XrmToolBox.New.EventArgs;
-using Timer = System.Timers.Timer;
 
 namespace XrmToolBox.New
 {
@@ -49,7 +48,7 @@ namespace XrmToolBox.New
         private void MostRecentlyUsedItemControl_Load(object sender, System.EventArgs e)
         {
             lblPlugin.Text = item.PluginName;
-            lblConnectionName.Text = $"{(Options.Instance.ShowConnectionFileNameInMru && item.ConnectionFileName?.Length > 0 ? item.ConnectionFileName + " - " : "")}{item.ConnectionName}";
+            lblConnectionName.Text = ConnectionIdentityHelper.FormatMruDisplayLabel(Options.Instance.ShowConnectionFileNameInMru ? item.ConnectionFileName : null, item.ConnectionName);
 
             if (!string.IsNullOrEmpty(base64Image))
             {
@@ -65,10 +64,14 @@ namespace XrmToolBox.New
             toolTip.SetToolTip(lblConnectionName, tooltiptext);
             toolTip.SetToolTip(pbLogo, tooltiptext);
 
-            var timer = new Timer { Interval = 500 };
-            timer.Elapsed += (s, evt) =>
+            // Wire mouse handlers on the UI thread (Load runs on the UI thread).
+            var timer = new System.Windows.Forms.Timer { Interval = 500 };
+            timer.Tick += (s, evt) =>
             {
-                ((Timer)s).Stop();
+                ((System.Windows.Forms.Timer)s).Stop();
+                ((System.Windows.Forms.Timer)s).Dispose();
+
+                if (IsDisposed) return;
 
                 MouseEnter += OnMouseEnter;
                 MouseLeave += OnMouseLeave;
@@ -83,6 +86,11 @@ namespace XrmToolBox.New
             timer.Start();
         }
 
+        private static Color HoverColor()
+        {
+            return Options.Instance.ThemeValue == ThemeName.Dark ? Color.FromArgb(60, 63, 70) : Color.AliceBlue;
+        }
+
         private void OnMouseClick(object sender, MouseEventArgs e)
         {
             if (e.Button == MouseButtons.Left)
@@ -93,10 +101,10 @@ namespace XrmToolBox.New
 
         private void OnMouseEnter(object sender, System.EventArgs e)
         {
-            pbLogo.BackColor = Color.AliceBlue;
-            lblPlugin.BackColor = Color.AliceBlue;
-            lblConnectionName.BackColor = Color.AliceBlue;
-            BackColor = Color.AliceBlue;
+            pbLogo.BackColor = HoverColor();
+            lblPlugin.BackColor = HoverColor();
+            lblConnectionName.BackColor = HoverColor();
+            BackColor = HoverColor();
         }
 
         private void OnMouseLeave(object sender, System.EventArgs e)

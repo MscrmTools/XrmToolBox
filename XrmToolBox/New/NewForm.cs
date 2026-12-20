@@ -655,7 +655,7 @@ Would you like to reinstall last stable release of connection controls?";
                     initialPluginName = e.Item.PluginName;
                     initialConnectionName = e.Item.ConnectionName;
 
-                    if (connection.ConnectionName != connectionDetail?.ConnectionName)
+                    if (!ConnectionIdentityHelper.IsSameConnectionId(connectionDetail?.ConnectionId, connectionDetail?.ConnectionName, connection.ConnectionId, connection.ConnectionName))
                     {
                         var info = new ConnectionParameterInfo();
 
@@ -712,6 +712,7 @@ Would you like to reinstall last stable release of connection controls?";
                 {
                     ConnectionId = e.Item.ConnectionId,
                     ConnectionName = e.Item.ConnectionName,
+                    ConnectionFileName = e.Item.ConnectionFileName,
                     PluginName = e.Item.PluginName
                 }));
                 return;
@@ -768,6 +769,19 @@ Would you like to reinstall last stable release of connection controls?";
                     mruItem.ConnectionId = connectionDetail.ConnectionId ?? Guid.Empty;
                     mruItem.ConnectionName = connectionDetail.ConnectionName;
                     mruItem.ConnectionFileName = connectionDetail.ParentConnectionFile?.Name;
+                    if (string.IsNullOrEmpty(mruItem.ConnectionFileName) && mruItem.ConnectionId != Guid.Empty)
+                    {
+                        foreach (var file in ConnectionsList.Instance.Files)
+                        {
+                            var fileConnections = CrmConnections.LoadFromFile(file.Path);
+                            if (fileConnections?.Connections.Any(c => c.ConnectionId == mruItem.ConnectionId) == true)
+                            {
+                                connectionDetail.ParentConnectionFile = file;
+                                mruItem.ConnectionFileName = file.Name;
+                                break;
+                            }
+                        }
+                    }
 
                     var crmSvcClient = connectionDetail.GetCrmServiceClient();
 
@@ -924,18 +938,22 @@ Would you like to reinstall last stable release of connection controls?";
                     }
                 }
 
-                var existingItem = MostRecentlyUsedItems.Instance.Items.FirstOrDefault(i
-                    => i.PluginName == mruItem.PluginName && i.ConnectionId == mruItem.ConnectionId);
-                if (existingItem == null)
+                var mruItems = MostRecentlyUsedItems.Instance.Items;
+                var existingIndex = ConnectionIdentityHelper.FindMatchingMruIndex(
+                    mruItems.Select(i => new KeyValuePair<Guid, string>(i.ConnectionId, i.PluginName)).ToList(),
+                    mruItem.ConnectionId, mruItem.PluginName);
+                if (existingIndex < 0)
                 {
-                    MostRecentlyUsedItems.Instance.Items.Add(mruItem);
-                    MostRecentlyUsedItems.Instance.Save();
+                    mruItems.Add(mruItem);
                 }
                 else
                 {
+                    var existingItem = mruItems[existingIndex];
                     existingItem.Date = DateTime.Now;
-                    MostRecentlyUsedItems.Instance.Save();
+                    existingItem.ConnectionName = mruItem.ConnectionName;
+                    existingItem.ConnectionFileName = mruItem.ConnectionFileName;
                 }
+                MostRecentlyUsedItems.Instance.Save();
 
                 if (!(pluginControl is IPrivatePlugin))
                 {
@@ -1492,9 +1510,9 @@ Would you like to reinstall last stable release of connection controls?";
             var pluginName = pluginForm.Text?.Substring(0, indexOfParenthesis - 1) ?? "N/A";
 
             if (pluginConnections.ContainsKey(pluginForm))
-            { pluginConnections[pluginForm] = connectionDetail; }
+            { pluginConnections[pluginForm] = detail; }
             else
-            { pluginConnections.Add(pluginForm, connectionDetail); }
+            { pluginConnections.Add(pluginForm, detail); }
 
             pluginForm.UpdateConnection(service, detail, actionName, parameter);
             pluginForm.Text = $@"{pluginName} ({detail?.ConnectionName ?? "Not connected"})";

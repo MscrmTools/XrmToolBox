@@ -64,7 +64,7 @@ namespace XrmToolBox.New
 
             lvTools.GotFocus += LvTools_GotFocus;
             pnlNavLeft.MouseWheel += PnlNavLeft_MouseWheel;
-            imageList1.ImageSize = new Size(imageList1.ImageSize.Width, Options.Instance.DisplayLargeIcons ? 100 : 50);
+            UpdateImageListRowHeight(Options.Instance.DisplayLargeIcons);
 
             DisplayCategories(null);
             SetCategoriesBottomButtonsDisplay();
@@ -285,7 +285,7 @@ namespace XrmToolBox.New
             Options.Instance.DisplayLargeIcons = !Options.Instance.DisplayLargeIcons;
             Options.Instance.Save();
 
-            imageList1.ImageSize = new Size(imageList1.ImageSize.Width, Options.Instance.DisplayLargeIcons ? 100 : 50);
+            UpdateImageListRowHeight(Options.Instance.DisplayLargeIcons);
             lvTools.Invalidate();
 
             lvTools_Resize(lvTools, new System.EventArgs());
@@ -607,6 +607,17 @@ namespace XrmToolBox.New
             return logo;
         }
 
+        private void UpdateImageListRowHeight(bool largeIcons)
+        {
+            int detailHeight;
+            using (var detailFont = new Font(lvTools.Font.FontFamily, lvTools.Font.Size - (largeIcons ? 2 : 4)))
+            {
+                detailHeight = detailFont.Height;
+            }
+            var rowHeight = ToolListItemLayout.ComputeRowHeight(largeIcons, lvTools.Font.Height, detailHeight);
+            imageList1.ImageSize = new Size(imageList1.ImageSize.Width, rowHeight);
+        }
+
         private void Instance_OnSettingsChanged(object sender, SettingsPropertyEventArgs e)
         {
             if (e.PropertyName == nameof(Options.Instance.IconDisplayMode)
@@ -619,7 +630,7 @@ namespace XrmToolBox.New
             {
                 if (e.PropertyName == nameof(Options.Instance.IconDisplayMode))
                 {
-                    imageList1.ImageSize = new Size(imageList1.ImageSize.Width, ((DisplayIcons)e.Value) == DisplayIcons.Large ? 100 : 50);
+                    UpdateImageListRowHeight(((DisplayIcons)e.Value) == DisplayIcons.Large);
                     SetCategoriesBottomButtonsDisplay();
                 }
 
@@ -664,8 +675,12 @@ namespace XrmToolBox.New
                 }
                 else
                 {
-                    e.Graphics.FillRectangle(new SolidBrush(backColor), new Rectangle(new Point(e.Bounds.X, e.Bounds.Y), new Size(e.Bounds.Width, e.Bounds.Height - 4)));
-                    e.Graphics.DrawRectangle(new Pen(new SolidBrush(Color.Gray)), e.Bounds.X, e.Bounds.Y, e.Bounds.Width - 1, e.Bounds.Height - 4);
+                    using (var backBrush = new SolidBrush(backColor))
+                    using (var borderPen = new Pen(Color.Gray))
+                    {
+                        e.Graphics.FillRectangle(backBrush, new Rectangle(new Point(e.Bounds.X, e.Bounds.Y), new Size(e.Bounds.Width, e.Bounds.Height - 4)));
+                        e.Graphics.DrawRectangle(borderPen, e.Bounds.X, e.Bounds.Y, e.Bounds.Width - 1, e.Bounds.Height - 4);
+                    }
                 }
             }
             else
@@ -676,26 +691,37 @@ namespace XrmToolBox.New
                     primaryColor = Color.Black;
                     secondaryColor = Color.Gray;
                 }
-                e.Graphics.FillRectangle(new SolidBrush(backColor), new Rectangle(new Point(e.Bounds.X, e.Bounds.Y), new Size(e.Bounds.Width, e.Bounds.Height - 4)));
+                using (var backBrush = new SolidBrush(backColor))
+                {
+                    e.Graphics.FillRectangle(backBrush, new Rectangle(new Point(e.Bounds.X, e.Bounds.Y), new Size(e.Bounds.Width, e.Bounds.Height - 4)));
+                }
             }
 
             if (Options.Instance.DoNotUseToolColors)
             {
-                e.Graphics.DrawLine(new Pen(new SolidBrush(Color.LightGray)), e.Bounds.X, e.Bounds.Y + e.Bounds.Height - 1, e.Bounds.X + e.Bounds.Width, e.Bounds.Y + e.Bounds.Height - 1);
+                using (var linePen = new Pen(Color.LightGray))
+                {
+                    e.Graphics.DrawLine(linePen, e.Bounds.X, e.Bounds.Y + e.Bounds.Height - 1, e.Bounds.X + e.Bounds.Width, e.Bounds.Y + e.Bounds.Height - 1);
+                }
             }
-            e.Graphics.DrawImage(logo.ResizeImage(imageSize, imageSize), new Point(e.Bounds.X + 10, e.Bounds.Y + e.Bounds.Height / 2 - imageSize / 2));
+            using (var resizedLogo = logo.ResizeImage(imageSize, imageSize))
+            {
+                e.Graphics.DrawImage(resizedLogo, new Point(e.Bounds.X + 10, e.Bounds.Y + e.Bounds.Height / 2 - imageSize / 2));
+            }
             myOffSet += imageSize + 20;
 
             using (var colorBrush = new SolidBrush(primaryColor))
             {
                 using (var smallFont = new Font(e.Item.ListView.Font.FontFamily, e.Item.ListView.Font.Size - (Options.Instance.DisplayLargeIcons ? 2 : 4)))
                 {
+                    var titleHeight = e.Item.ListView.Font.Height;
                     if (Options.Instance.DisplayLargeIcons)
                     {
-                        e.Graphics.DrawString(ti.Metadata.Name, e.Item.ListView.Font, colorBrush, new Point(e.Bounds.X + myOffSet, e.Bounds.Y));
-                        e.Graphics.DrawString(ti.Metadata.Version, smallFont, colorBrush, new Point(e.Bounds.X + myOffSet, e.Bounds.Y + 30));
-                        e.Graphics.DrawString("Author(s) : " + ti.Metadata.Company, smallFont, colorBrush, new Point(e.Bounds.X + myOffSet, e.Bounds.Y + 50));
-                        e.Graphics.DrawString(ti.Metadata.Description, smallFont, colorBrush, new Point(e.Bounds.X + myOffSet, e.Bounds.Y + 70));
+                        var ys = ToolListItemLayout.ComputeLargeRowYOffsets(e.Bounds.Y, e.Bounds.Height, titleHeight, smallFont.Height);
+                        e.Graphics.DrawString(ti.Metadata.Name, e.Item.ListView.Font, colorBrush, new Point(e.Bounds.X + myOffSet, ys[0]));
+                        e.Graphics.DrawString(ti.Metadata.Version, smallFont, colorBrush, new Point(e.Bounds.X + myOffSet, ys[1]));
+                        e.Graphics.DrawString("Author(s) : " + ti.Metadata.Company, smallFont, colorBrush, new Point(e.Bounds.X + myOffSet, ys[2]));
+                        e.Graphics.DrawString(ti.Metadata.Description, smallFont, colorBrush, new Point(e.Bounds.X + myOffSet, ys[3]));
 
                         var numberOfUseSize = TextRenderer.MeasureText(ti.Metadata.numberOfUse.ToString(), smallFont);
                         e.Graphics.DrawString(ti.Metadata.numberOfUse.ToString(), smallFont, colorBrush, new Point(e.Bounds.X + e.Bounds.Width - numberOfUseSize.Width, e.Bounds.Y));
@@ -715,16 +741,17 @@ namespace XrmToolBox.New
                     }
                     else
                     {
-                        e.Graphics.DrawString(ti.Metadata.Name, e.Item.ListView.Font, colorBrush, new Point(e.Bounds.X + myOffSet, e.Bounds.Y + 10));
+                        var ys = ToolListItemLayout.ComputeSmallRowYOffsets(e.Bounds.Y, e.Bounds.Height, titleHeight, smallFont.Height);
+                        e.Graphics.DrawString(ti.Metadata.Name, e.Item.ListView.Font, colorBrush, new Point(e.Bounds.X + myOffSet, ys[0]));
                         myOffSet += TextRenderer.MeasureText(ti.Metadata.Name, e.Item.ListView.Font).Width;
 
                         using (var secondColorBrush = new SolidBrush(secondaryColor))
                         {
-                            e.Graphics.DrawString("by " + ti.Metadata.Company, smallFont, secondColorBrush, new Point(e.Bounds.X + myOffSet, e.Bounds.Y + 15));
+                            e.Graphics.DrawString("by " + ti.Metadata.Company, smallFont, secondColorBrush, new Point(e.Bounds.X + myOffSet, ys[0] + Math.Max(0, (titleHeight - smallFont.Height) / 2)));
                             myOffSet += TextRenderer.MeasureText("by " + ti.Metadata.Company, smallFont).Width;
                         }
 
-                        e.Graphics.DrawString(ti.Metadata.Version, e.Item.ListView.Font, colorBrush, new Point(e.Bounds.X + myOffSet, e.Bounds.Y + 10));
+                        e.Graphics.DrawString(ti.Metadata.Version, e.Item.ListView.Font, colorBrush, new Point(e.Bounds.X + myOffSet, ys[0]));
                         myOffSet += TextRenderer.MeasureText(ti.Metadata.Version, e.Item.ListView.Font).Width;
 
                         var numberOfUseSize = TextRenderer.MeasureText(ti.Metadata.numberOfUse.ToString(), smallFont);
