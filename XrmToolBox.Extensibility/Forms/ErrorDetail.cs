@@ -61,7 +61,7 @@ namespace XrmToolBox.Extensibility.Forms
             }
             additionalInfo = additionalInfo.Replace("\n", "%0A").Replace("&", "%26").Replace(" ", "%20");
             var url = $"https://github.com/{githubtool.UserName}/{githubtool.RepositoryName}/issues/new";
-            Process.Start(url + additionalInfo);
+            SafeUrlLauncher.TryOpenInBrowser(url + additionalInfo);
         }
 
         public static void CreateNewIssueFromError(PluginControlBase tool, Exception error, string moreinfo)

@@ -92,7 +92,7 @@ namespace XrmToolBox.Forms
 
         private void rtbReleaseNotes_LinkClicked(object sender, LinkClickedEventArgs e)
         {
-            System.Diagnostics.Process.Start(e.LinkText);
+            XrmToolBox.Extensibility.SafeUrlLauncher.TryOpenInBrowser(e.LinkText);
         }
     }
 }

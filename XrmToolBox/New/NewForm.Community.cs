@@ -19,7 +19,7 @@ namespace XrmToolBox.New
 
         private void displayXrmToolBoxHelpToolStripMenuItem_Click(object sender, System.EventArgs e)
         {
-            Process.Start("https://www.xrmtoolbox.com/documentation/");
+            SafeUrlLauncher.TryOpenInBrowser("https://www.xrmtoolbox.com/documentation/");
         }
 
         private void donateDollarPluginMenuItem_Click(object sender, System.EventArgs e)
@@ -86,7 +86,7 @@ namespace XrmToolBox.New
                 additionalInfo += $"-%20Tool%20Version:%20{pf.Control.GetType().Assembly.GetName().Version}%0A";
             }
 
-            Process.Start(url + additionalInfo);
+            SafeUrlLauncher.TryOpenInBrowser(url + additionalInfo);
         }
 
         private void GithubXrmToolBoxMenuItem_Click(object sender, System.EventArgs e)
@@ -94,7 +94,7 @@ namespace XrmToolBox.New
             var url = "https://github.com/MscrmTools/XrmToolBox/issues/new";
             var additionalInfo = GetAdditionalInfo();
 
-            Process.Start(url + additionalInfo);
+            SafeUrlLauncher.TryOpenInBrowser(url + additionalInfo);
         }
 
         private void HelpSelectedPluginToolStripMenuItem_Click(object sender, System.EventArgs e)
@@ -102,7 +102,7 @@ namespace XrmToolBox.New
             var url = GetHelpUrl();
             if (string.IsNullOrEmpty(url))
                 return;
-            Process.Start(url);
+            SafeUrlLauncher.TryOpenInBrowser(url);
         }
 
         private void helpToolStripMenuItem_Click(object sender, System.EventArgs e)
@@ -216,7 +216,7 @@ namespace XrmToolBox.New
                    HttpUtility.UrlEncode(description),
                    currency);
 
-            Process.Start(url);
+            SafeUrlLauncher.TryOpenInBrowser(url);
         }
 
         private void DonatePlugin(string currency)
