@@ -237,7 +237,7 @@ public class HttpHelper
 {
     public static HttpClient GetHttpClient()
     {
-        HttpClient client = new HttpClient();
+        HttpClient client = XrmToolBox.Extensibility.ProxyHttpClientFactory.CreateClient();
         client.DefaultRequestHeaders.Add("Connection", "close");
 
         return client;

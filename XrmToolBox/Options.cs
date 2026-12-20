@@ -666,8 +666,31 @@ namespace XrmToolBox
         [Browsable(false)]
         public bool ByPassProxyOnLocal { get; set; }
 
+        /// <summary>Decrypted proxy password, kept in memory only.</summary>
         [Browsable(false)]
+        [XmlIgnore]
         public string Password { get; set; }
+
+        /// <summary>DPAPI protected proxy password, the only form written to the settings file.</summary>
+        [Browsable(false)]
+        [XmlElement("Password")]
+        public string EncryptedPassword
+        {
+            get { return DpapiSecretProtector.Protect(Password); }
+            set
+            {
+                Password = DpapiSecretProtector.UnprotectOrPlaintext(value, out var legacy);
+                if (legacy)
+                {
+                    LegacyPasswordMigrated = true;
+                }
+            }
+        }
+
+        /// <summary>True when a legacy plaintext password was read and the file should be rewritten.</summary>
+        [Browsable(false)]
+        [XmlIgnore]
+        public bool LegacyPasswordMigrated { get; set; }
 
         [Browsable(false)]
         public string ProxyAddress { get; set; }
@@ -717,6 +740,20 @@ namespace XrmToolBox
                     document.Load(settingsFile);
 
                     options = (Options)XmlSerializerHelper.Deserialize(document.OuterXml, typeof(Options));
+
+                    if (options.LegacyPasswordMigrated)
+                    {
+                        // Upgrade legacy plaintext <Password> to DPAPI protected form
+                        options.LegacyPasswordMigrated = false;
+                        try
+                        {
+                            XmlSerializerHelper.SerializeToFile(options, settingsFile);
+                        }
+                        catch
+                        {
+                            // Migration will be retried on next load
+                        }
+                    }
 
                     return true;
                 }

@@ -34,6 +34,8 @@ namespace XrmToolBox.Controls
             txtscCustomProxyAddress.Text = Options.Instance.ProxyAddress;
             txtscUserName.Text = Options.Instance.UserName;
             txtscPassword.Text = Options.Instance.Password;
+            sscBypassLocal.Checked = Options.Instance.ByPassProxyOnLocal;
+            sscCustomAuth.Checked = !Options.Instance.UseDefaultCredentials;
         }
 
         public event EventHandler OnProxySettingsChanged;
@@ -70,7 +72,7 @@ namespace XrmToolBox.Controls
                     LblConnectivityTest.Text = "Testing access to XrmToolBox portal...";
                     LblConnectivityTest.ForeColor = SystemColors.Control;
 
-                    var testClient = new HttpClient();
+                    var testClient = XrmToolBox.Extensibility.ProxyHttpClientFactory.CreateClient();
                     testClient.GetAsync("https://www.xrmtoolbox.com").GetAwaiter().GetResult();
 
                     LblConnectivityTest.Text = "Connection test succeeded!";

@@ -302,6 +302,7 @@
     <Compile Include="AppCode\ReleasesDTO.cs" />
     <Compile Include="AppCode\SettingsPropertyEventArgs.cs" />
     <Compile Include="AppCode\SettingsPropertyInfo.cs" />
+    <Compile Include="AppCode\DpapiSecretProtector.cs" />
     <Compile Include="AppCode\WebProxyHelper.cs" />
     <Compile Include="ConnectionParameterInfo.cs" />
     <Compile Include="Controls\AdvancedControl.cs">

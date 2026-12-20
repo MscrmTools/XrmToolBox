@@ -79,20 +79,22 @@ namespace XrmToolBox.ToolLibrary.AppCode
             {
                 try
                 {
-                    var httpClient = new HttpClient();
-                    var data = httpClient.GetAsync(Url).GetAwaiter().GetResult().Content.ReadAsStringAsync().GetAwaiter().GetResult();
-                    JObject jo = JObject.Parse(data);
-
-                    if (string.IsNullOrEmpty(downloadUrl))
+                    using (var httpClient = XrmToolBox.Extensibility.ProxyHttpClientFactory.CreateClient())
                     {
-                        downloadUrl = jo["packageContent"].ToString();
-                    }
+                        var data = httpClient.GetAsync(Url).GetAwaiter().GetResult().Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                        JObject jo = JObject.Parse(data);
 
-                    if (string.IsNullOrEmpty(releaseNotes))
-                    {
-                        data = httpClient.GetAsync(jo["catalogEntry"].ToString()).GetAwaiter().GetResult().Content.ReadAsStringAsync().GetAwaiter().GetResult();
-                        jo = JObject.Parse(data);
-                        releaseNotes = jo["releaseNotes"]?.ToString();
+                        if (string.IsNullOrEmpty(downloadUrl))
+                        {
+                            downloadUrl = jo["packageContent"].ToString();
+                        }
+
+                        if (string.IsNullOrEmpty(releaseNotes))
+                        {
+                            data = httpClient.GetAsync(jo["catalogEntry"].ToString()).GetAwaiter().GetResult().Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                            jo = JObject.Parse(data);
+                            releaseNotes = jo["releaseNotes"]?.ToString();
+                        }
                     }
                 }
                 catch (Exception error)

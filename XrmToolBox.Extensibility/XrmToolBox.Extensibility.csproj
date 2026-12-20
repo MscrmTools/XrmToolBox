@@ -64,6 +64,7 @@
     <Reference Include="System.Drawing" />
     <Reference Include="System.IdentityModel" />
     <Reference Include="System.Net" />
+    <Reference Include="System.Net.Http" />
     <Reference Include="System.Net.Http.WebRequest" />
     <Reference Include="System.Numerics" />
     <Reference Include="System.Runtime.Serialization" />
@@ -91,6 +92,7 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="ExternalMethodCallerInfo.cs" />
+    <Compile Include="ProxyHttpClientFactory.cs" />
     <Compile Include="Forms\CurrencySelectionDialog.cs">
       <SubType>Form</SubType>
     </Compile>
