@@ -155,12 +155,12 @@ namespace XrmToolBox.ToolLibrary.UserControls
 
         private void llRateThisTool_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            Process.Start($"https://www.xrmtoolbox.com/plugins/plugininfo/rating/?pvid={plugin.LatestReleaseId}&id={plugin.Id}");
+            XrmToolBox.Extensibility.SafeUrlLauncher.TryOpenInBrowser($"https://www.xrmtoolbox.com/plugins/plugininfo/rating/?pvid={plugin.LatestReleaseId}&id={plugin.Id}");
         }
 
         private void llToolProjectUrl_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            Process.Start(llToolProjectUrl.Tag.ToString());
+            XrmToolBox.Extensibility.SafeUrlLauncher.TryOpenInBrowser(llToolProjectUrl.Tag.ToString());
         }
 
         private void pbOpenTool_Click(object sender, EventArgs e)
@@ -207,7 +207,7 @@ namespace XrmToolBox.ToolLibrary.UserControls
 
         private void rtbReleaseNotes_LinkClicked(object sender, LinkClickedEventArgs e)
         {
-            Process.Start(e.LinkText);
+            XrmToolBox.Extensibility.SafeUrlLauncher.TryOpenInBrowser(e.LinkText);
         }
 
         private void SetControlsDisplay()

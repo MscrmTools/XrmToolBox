@@ -287,6 +287,7 @@
     <Compile Include="AppCode\AppInsights\AppInsights.cs" />
     <Compile Include="AppCode\AppInsights\InstallationInfo.cs" />
     <Compile Include="AppCode\DockExtensions.cs" />
+    <Compile Include="AppCode\ProtocolArgumentParser.cs" />
     <Compile Include="AppCode\Extensions.cs" />
     <Compile Include="AppCode\IToolsForm.cs" />
     <Compile Include="AppCode\ListViewItemComparer.cs" />

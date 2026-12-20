@@ -13,9 +13,7 @@ using System.Net;
 using System.Reflection;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using System.Web;
 using System.Windows.Forms;
 using WeifenLuo.WinFormsUI.Docking;
 using XrmToolBox.Announcement;
@@ -115,40 +113,22 @@ namespace XrmToolBox.New
                 // Read arguments to detect if a plugin should be displayed automatically
                 if (args.Length > 0)
                 {
-                    var protocolArg = args.FirstOrDefault(a => a.Contains("xrmtoolbox:"));
-                    if (protocolArg != null)
+                    if (ProtocolArgumentParser.TryParseArguments(args, out var launchOptions))
                     {
-                        var protocolArgs = HttpUtility.UrlDecode(protocolArg.Split(':')[1]);
-
-                        var rg = new Regex(@"\/([a-zA-Z]*)\:\""(.*?)\""", RegexOptions.Multiline | RegexOptions.Singleline);
-
-                        var matches = rg.Matches(protocolArgs);
-
-                        foreach (Match match in matches)
+                        if (!string.IsNullOrEmpty(launchOptions.PluginName))
                         {
-                            if (match.Groups.Count == 3)
-                            {
-                                if (match.Groups[1].Value == "plugin")
-                                {
-                                    initialPluginName = match.Groups[2].Value;
-                                }
-
-                                if (match.Groups[1].Value == "connection")
-                                {
-                                    initialConnectionName = match.Groups[2].Value;
-                                }
-
-                                if (match.Groups[1].Value == "data")
-                                {
-                                    initialData = match.Groups[2].Value;
-                                }
-                            }
+                            initialPluginName = launchOptions.PluginName;
                         }
-                    }
-                    else
-                    {
-                        initialConnectionName = ExtractSwitchValue("/connection:", ref args);
-                        initialPluginName = ExtractSwitchValue("/plugin:", ref args);
+
+                        if (!string.IsNullOrEmpty(launchOptions.ConnectionName))
+                        {
+                            initialConnectionName = launchOptions.ConnectionName;
+                        }
+
+                        if (!string.IsNullOrEmpty(launchOptions.Data))
+                        {
+                            initialData = launchOptions.Data;
+                        }
                     }
                 }
             }
@@ -325,21 +305,6 @@ Would you like to reinstall last stable release of connection controls?";
             catch
             {
             }
-        }
-
-        private string ExtractSwitchValue(string key, ref string[] args)
-        {
-            var name = string.Empty;
-
-            foreach (var arg in args)
-            {
-                if (arg.StartsWith(key))
-                {
-                    name = arg.Substring(key.Length);
-                }
-            }
-
-            return name;
         }
 
         private async Task<bool> LoadStore()
@@ -1022,7 +987,7 @@ Would you like to reinstall last stable release of connection controls?";
                 string projectUrl = store.GetPluginProjectUrlByFileName(fileName.ToLower());
                 if (projectUrl != null)
                 {
-                    Process.Start(projectUrl);
+                    SafeUrlLauncher.TryOpenInBrowser(projectUrl);
                 }
                 else
                 {

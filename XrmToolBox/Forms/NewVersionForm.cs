@@ -40,7 +40,13 @@ namespace XrmToolBox.Forms
         {
             var currentAssemblyFolder = new FileInfo(Assembly.GetExecutingAssembly().FullName).DirectoryName;
             var updaterFile = Path.Combine(currentAssemblyFolder, "XrmToolBox.AutoUpdater.exe");
-            var urlIsZip = downloadUrl.ToString().ToLowerInvariant().EndsWith(".zip");
+            if (!XrmToolBox.Extensibility.SafeUrlLauncher.TryValidateHttpUrl(downloadUrl?.ToString(), out var safeDownloadUri))
+            {
+                MessageBox.Show(this, "The download URL is not a valid http or https address.");
+                return;
+            }
+
+            var urlIsZip = safeDownloadUri.AbsoluteUri.ToLowerInvariant().EndsWith(".zip");
 
             if (File.Exists(updaterFile) && urlIsZip)
             {
@@ -58,7 +64,7 @@ namespace XrmToolBox.Forms
 
                 var args = Environment.GetCommandLineArgs().ToList();
 
-                Process.Start(destinationFile, $"{downloadUrl} {string.Join(" ", args)}");
+                Process.Start(destinationFile, $"{safeDownloadUri.AbsoluteUri} {string.Join(" ", args)}");
 
                 DialogResult = DialogResult.OK;
                 Close();
@@ -70,8 +76,8 @@ namespace XrmToolBox.Forms
                     MessageBox.Show(this,
                         "Auto updater has not been found! The new version will be downloaded only. Please install it manually");
                 }
-                Process.Start(downloadUrl.ToString());
+                XrmToolBox.Extensibility.SafeUrlLauncher.TryOpenInBrowser(safeDownloadUri.AbsoluteUri);
             }
         }
     }
-}
+}
