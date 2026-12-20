@@ -87,6 +87,7 @@
     <Compile Include="Args\DuplicateToolWithConnectionArgs.cs" />
     <Compile Include="Args\StatusBarMessageEventArgs.cs" />
     <Compile Include="DrawExtensions.cs" />
+    <Compile Include="SafeXmlSettingsStore.cs" />
     <Compile Include="Extensions.cs">
       <SubType>Code</SubType>
     </Compile>
