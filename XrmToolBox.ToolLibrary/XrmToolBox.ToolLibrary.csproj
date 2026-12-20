@@ -201,6 +201,7 @@
     <Compile Include="AppCode\ImageCache.cs" />
     <Compile Include="AppCode\OpenPluginEventArgs.cs" />
     <Compile Include="AppCode\PackageVersion.cs" />
+    <Compile Include="AppCode\NugetNestedPackageHelper.cs" />
     <Compile Include="AppCode\PluginDeletions.cs" />
     <Compile Include="AppCode\PluginDeletionHelper.cs" />
     <Compile Include="AppCode\PluginUpdates.cs" />
@@ -232,6 +233,7 @@
       <SubType>Form</SubType>
     </Compile>
     <Compile Include="AppCode\ToolLibrarySettings.cs" />
+    <Compile Include="AppCode\ToolInstallCoordinator.cs" />
     <Compile Include="AppCode\ToolOperationEventArgs.cs" />
     <Compile Include="UserControls\InstallProgressControl.cs">
       <SubType>UserControl</SubType>

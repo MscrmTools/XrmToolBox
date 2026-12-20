@@ -99,7 +99,16 @@ namespace XrmToolBox.ToolLibrary.UserControls
                 var data = httpClient.GetAsync($"{library.ToolLibrarySettings.NugetSourceUrl}/query?q={plugin.NugetId}").GetAwaiter().GetResult().Content.ReadAsStringAsync().GetAwaiter().GetResult();
                 var jo = JObject.Parse(data);
 
-                var registrationData = httpClient.GetAsync(((JArray)jo["data"]).FirstOrDefault()["registration"].ToString()).GetAwaiter().GetResult().Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                plugin.Versions = new List<XtbPluginVersion>();
+
+                var dataArray = jo["data"] as JArray;
+                var firstResult = dataArray?.FirstOrDefault();
+                if (firstResult == null || firstResult["registration"] == null)
+                {
+                    return;
+                }
+
+                var registrationData = httpClient.GetAsync(firstResult["registration"].ToString()).GetAwaiter().GetResult().Content.ReadAsStringAsync().GetAwaiter().GetResult();
                 var rd = JObject.Parse(registrationData);
                 var versions = ((JArray)rd["items"]).SelectMany(va => (JArray)va["items"]).Where(item => ((JObject)item["catalogEntry"])["listed"].Value<bool>() == true);
 
@@ -138,6 +147,12 @@ namespace XrmToolBox.ToolLibrary.UserControls
             bw.RunWorkerCompleted += (s, evt) =>
             {
                 cbbVersions.Items.Clear();
+                if (evt.Error != null)
+                {
+                    MessageBox.Show(this, ToolInstallCoordinator.GetVersionLookupErrorMessage(evt.Error, 0), "Warning", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
                 cbbVersions.Items.AddRange(plugin.Versions.OrderByDescending(v => v.Version).ToArray());
 
                 if (cbbVersions.Items.Count != 0)
