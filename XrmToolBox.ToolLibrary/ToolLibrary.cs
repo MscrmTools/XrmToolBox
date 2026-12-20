@@ -257,11 +257,11 @@ namespace XrmToolBox.ToolLibrary
 
                         foreach (var part in package.GetParts())
                         {
-                            if (part.Uri.ToString().ToLower().IndexOf("/plugins/") < 0) continue;
+                            string fileName;
+                            if (!NugetNestedPackageHelper.TryGetPluginRelativePath(part.Uri, out fileName)) continue;
 
                             found = true;
 
-                            var fileName = part.Uri.ToString().Split(new string[] { "/Plugins/", "/plugins/" }, StringSplitOptions.RemoveEmptyEntries).Last();
                             fullPath = Path.Combine(cachePackagePath, fileName);
                             destinationFile = Path.Combine(Paths.PluginsPath, fileName);
 
@@ -712,30 +712,22 @@ namespace XrmToolBox.ToolLibrary
         private void AddFilesToUpdate(string cacheRootPath, string relativePath, PluginUpdates pus, XtbPlugin tool)
         {
             var folderPath = Path.Combine(cacheRootPath, relativePath);
-            foreach (var file in Directory.GetFiles(folderPath))
-            {
-                var fileName = new FileInfo(file).Name;
-                var fullPath = Path.Combine(folderPath, fileName);
-                var destinationFile = Path.Combine(Paths.PluginsPath, relativePath, fileName);
+            var pluginsPath = Path.Combine(Paths.PluginsPath, relativePath);
 
-                // XrmToolBox restart is required when a plugin has to be
-                // updated or when a new plugin shares files with other
-                // plugin(s) already installed
-                if (tool.RequiresXtbRestart || tool.Action == PackageInstallAction.Install)
+            // XrmToolBox restart is required when a plugin has to be
+            // updated or when a new plugin shares files with other
+            // plugin(s) already installed
+            if (!(tool.RequiresXtbRestart || tool.Action == PackageInstallAction.Install)) return;
+
+            foreach (var file in NugetNestedPackageHelper.CollectCachedPluginFiles(folderPath, pluginsPath))
+            {
+                pus.Plugins.Add(new PluginUpdate
                 {
-                    pus.Plugins.Add(new PluginUpdate
-                    {
-                        Name = tool.Name,
-                        Source = fullPath,
-                        Destination = destinationFile,
-                        RequireRestart = tool.RequiresXtbRestart
-                    });
-                }
-            }
-
-            foreach (var directory in Directory.GetDirectories(folderPath))
-            {
-                AddFilesToUpdate(cacheRootPath, directory.Substring(cacheRootPath.Length + 1), pus, tool);
+                    Name = tool.Name,
+                    Source = file.Key,
+                    Destination = file.Value,
+                    RequireRestart = tool.RequiresXtbRestart
+                });
             }
         }
 

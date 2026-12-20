@@ -39,18 +39,13 @@ namespace XrmToolBox.ToolLibrary.Forms
                 var bw = new BackgroundWorker();
                 bw.DoWork += (s, evt) =>
                 {
-                    Invoke(new Action(() =>
-                    {
-                        pc.AddDownloadStep(e.Plugin.Name);
-                        toolLibrary.DownloadPackage(e, toolLibrary.PendingUpdates);
-                        pc.SetSuccess();
-                    }));
-
-                    Invoke(new Action(() =>
-                    {
-                        pc.AddInstallStep(e.Plugin.Name);
-                        evt.Result = toolLibrary.PerformInstallation(toolLibrary.PendingUpdates, this);
-                    }));
+                    evt.Result = ToolInstallCoordinator.ExecuteSingleToolInstall(
+                        action => Invoke(action),
+                        () => pc.AddDownloadStep(e.Plugin.Name),
+                        () => toolLibrary.DownloadPackage(e, toolLibrary.PendingUpdates),
+                        () => pc.SetSuccess(),
+                        () => pc.AddInstallStep(e.Plugin.Name),
+                        () => toolLibrary.PerformInstallation(toolLibrary.PendingUpdates, this));
                 };
                 bw.RunWorkerCompleted += (s, evt) =>
                 {

@@ -295,6 +295,7 @@
     <Compile Include="AppCode\PluginControlStatus.cs" />
     <Compile Include="AppCode\PluginFileRemover.cs" />
     <Compile Include="AppCode\PluginLoadErrorFormatter.cs" />
+    <Compile Include="AppCode\PluginUpdateApplier.cs" />
     <Compile Include="AppCode\PluginUpdates.cs" />
     <Compile Include="AppCode\PluginUpdateSkip.cs" />
     <Compile Include="AppCode\PropertySorter.cs" />

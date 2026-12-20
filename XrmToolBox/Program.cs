@@ -124,12 +124,7 @@ namespace XrmToolBox
 
                         foreach (var pu in pus.Plugins)
                         {
-                            if (!Directory.Exists(Path.GetDirectoryName(pu.Destination)))
-                            {
-                                Directory.CreateDirectory(Path.GetDirectoryName(pu.Destination));
-                            }
-
-                            File.Copy(pu.Source, pu.Destination, true);
+                            PluginUpdateApplier.ApplyStagedFile(pu.Source, pu.Destination, Paths.PluginsPath, null);
                         }
                     }
 
